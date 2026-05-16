@@ -1,0 +1,17 @@
+{
+  "tickers": [
+    { "symbol": "AAPL", "days": 30, "interval": "1d" },
+    { "symbol": "MSFT", "days": 30, "interval": "1d" },
+    { "symbol": "GOOGL", "days": 30, "interval": "1d" },
+    { "symbol": "BTC-USD", "days": 30, "interval": "1d" }
+  ],
+  "output_folder": "../../raw/assets/charts",
+  "defaults": {
+    "days": 30,
+    "interval": "1d"
+  },
+  "outputs": {
+    "json": false,
+    "png": true
+  }
+}
