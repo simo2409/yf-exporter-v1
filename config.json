@@ -1,9 +1,25 @@
 {
   "tickers": [
-    { "symbol": "AAPL", "days": 30, "interval": "1d" },
-    { "symbol": "MSFT", "days": 30, "interval": "1d" },
-    { "symbol": "GOOGL", "days": 30, "interval": "1d" },
-    { "symbol": "BTC-USD", "days": 30, "interval": "1d" }
+    {
+      "symbol": "AAPL",
+      "days": 30,
+      "interval": "1d"
+    },
+    {
+      "symbol": "MSFT",
+      "days": 30,
+      "interval": "1d"
+    },
+    {
+      "symbol": "GOOGL",
+      "days": 30,
+      "interval": "1d"
+    },
+    {
+      "symbol": "BTC-USD",
+      "days": 30,
+      "interval": "1d"
+    }
   ],
   "output_folder": "../../raw/assets/charts",
   "defaults": {
@@ -13,5 +29,47 @@
   "outputs": {
     "json": false,
     "png": true
+  },
+  "symbol_map": {
+    "_comment": "Mappa: ticker leggibile usato nelle metric page del wiki -> simbolo di query Yahoo Finance. Il PNG viene salvato col nome del simbolo Yahoo risolto, che e' cio' che le metric page gia' embeddano.",
+    "SPX": "^GSPC",
+    "IXIC": "^IXIC",
+    "DJIA": "^DJI",
+    "UKX": "^FTSE",
+    "KOSPI": "^KS11",
+    "N225": "^N225",
+    "SOX": "^SOX",
+    "VIX": "^VIX",
+    "US10Y": "^TNX",
+    "US30Y": "^TYX",
+    "US02Y": "2YY=F",
+    "XAU": "GC=F",
+    "XAG": "SI=F",
+    "HG": "HG=F",
+    "WTI": "CL=F",
+    "DXY": "DX-Y.NYB",
+    "CNY": "CNY=X",
+    "EURJPY": "EURJPY=X",
+    "USD/JPY": "JPY=X",
+    "USDTRY": "USDTRY=X",
+    "BTC": "BTC-USD",
+    "ETH": "ETH-USD",
+    "SOL": "SOL-USD",
+    "ZEC": "ZEC-USD",
+    "TRX": "TRX-USD",
+    "HYPE": "HYPE32196-USD",
+    "BIST100": "XU100.IS",
+    "CSI300": "000300.SS"
+  },
+  "unquotable": {
+    "_comment": "Ticker reali ma senza serie su Yahoo Finance: l'exporter li salta senza segnalare errore. Vanno aggiornati a mano o da altra fonte.",
+    "CN10Y": "decennale cinese - nessuna serie Yahoo affidabile",
+    "OAT-10Y": "OAT francese 10 anni - nessuna serie Yahoo",
+    "JGB10": "JGB 10 anni - nessuna serie Yahoo",
+    "JGB2": "JGB 2 anni - nessuna serie Yahoo",
+    "JGB30": "JGB 30 anni - nessuna serie Yahoo",
+    "EURIBOR3M": "Euribor 3 mesi - nessuna serie Yahoo",
+    "MOVE": "indice ICE BofA MOVE - non pubblico su Yahoo (^MOVE risolve a un ETF Northern Trust, asset diverso)",
+    "CSI300": "CSI 300 - Yahoo (000300.SS / 399300.SZ) restituisce 1 sola seduta (verificato 2026-11-05); mappatura in symbol_map pronta se la serie torna"
   }
 }

@@ -18,8 +18,22 @@ def load_config(path: Path = Path("config.json")) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def parse_ticker_config(raw, defaults: dict) -> dict:
+def resolve_symbol(symbol: str, symbol_map: dict) -> str:
+    """Translate a wiki-facing ticker into the symbol Yahoo Finance expects.
+
+    The wiki metric pages carry the human-readable ticker in their `ticker:`
+    field (SPX, XAU, BTC, ...), which is not what Yahoo indexes. Without this
+    mapping the fetch either fails outright (SPX, VIX, XAU) or — worse —
+    silently resolves to an unrelated listed company (TRX -> TRX Gold Corp,
+    WTI -> W&T Offshore, HG -> Hamilton Insurance). Unmapped symbols pass
+    through unchanged.
+    """
+    return symbol_map.get(symbol, symbol_map.get(symbol.upper(), symbol))
+
+
+def parse_ticker_config(raw, defaults: dict, symbol_map: dict | None = None) -> dict:
     """Normalize a ticker entry into a dict with symbol, period and interval."""
+    symbol_map = symbol_map or {}
     if isinstance(raw, str):
         symbol = raw
         days = defaults.get("days", 7)
@@ -31,8 +45,14 @@ def parse_ticker_config(raw, defaults: dict) -> dict:
     else:
         raise ValueError(f"Invalid ticker config: {raw}")
 
+    requested = symbol.upper()
+    resolved = resolve_symbol(requested, symbol_map)
+
     return {
-        "symbol": symbol.upper(),
+        # symbol drives both the Yahoo query and the PNG filename; the metric
+        # pages already embed the resolved-symbol filename (e.g. ![[^GSPC.png]])
+        "symbol": resolved,
+        "requested": requested,
         "period": f"{days}d",
         "interval": interval,
     }
@@ -82,7 +102,8 @@ def export_candlestick_png(
 ) -> None:
     """Generate a candlestick PNG using mplfinance."""
     df = pd.DataFrame(data)
-    df["date"] = pd.to_datetime(df["date"])
+    # utc=True: dopo il cambio ora legale (1 nov) la serie mescola offset -04:00/-05:00
+    df["date"] = pd.to_datetime(df["date"], utc=True).dt.tz_localize(None)
     df.set_index("date", inplace=True)
     df.rename(
         columns={
@@ -161,6 +182,13 @@ def main():
         return
 
     defaults = config.get("defaults", {})
+    symbol_map = {
+        k: v for k, v in config.get("symbol_map", {}).items()
+        if not k.startswith("_")
+    }
+    unquotable = {
+        k for k in config.get("unquotable", {}) if not k.startswith("_")
+    }
     output_folder = Path(config.get("output_folder", "./data"))
     outputs = config.get("outputs", {})
     json_enabled = outputs.get("json", True)
@@ -168,7 +196,14 @@ def main():
 
     for raw in raw_tickers:
         try:
-            cfg = parse_ticker_config(raw, defaults)
+            cfg = parse_ticker_config(raw, defaults, symbol_map)
+
+            if cfg["requested"] in unquotable:
+                print(
+                    f"– {cfg['requested']}: nessuna serie su Yahoo Finance, saltato "
+                    f"(vedi 'unquotable' in config.json)"
+                )
+                continue
             data = fetch_ticker_data(cfg["symbol"], cfg["period"], cfg["interval"])
 
             saved = []
@@ -193,10 +228,10 @@ def main():
                 )
                 saved.append(f"png={png_path.name}")
 
-            print(
-                f"✓ {cfg['symbol']}: {len(data)} samples saved "
-                f"({', '.join(saved)})"
-            )
+            label = cfg["symbol"]
+            if cfg["requested"] != cfg["symbol"]:
+                label = f"{cfg['requested']} → {cfg['symbol']}"
+            print(f"✓ {label}: {len(data)} samples saved ({', '.join(saved)})")
         except Exception as exc:
             symbol = (
                 raw.get("symbol", str(raw))
